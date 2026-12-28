@@ -1,0 +1,32 @@
+services:
+  api:
+    image: ruby:4.0.10
+    working_dir: /app
+    volumes:
+      - .:/app
+      # gem の置き場所。コンテナを作り直しても残るように volume にする
+      - bundle:/usr/local/bundle
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: password
+    command: bin/rails server -b 0.0.0.0
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ppassword"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  bundle:
+  db:
