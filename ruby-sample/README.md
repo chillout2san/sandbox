@@ -1,8 +1,30 @@
 # ruby-sample
 
-Ruby の基本文法と Rails（API 用途）を学ぶためのディレクトリ。
+Ruby の基本文法と Rails（API 用途）を学ぶためのディレクトリ。題材は Todo アプリの API。
+
+## Rails アプリの動かし方
+
+Rails 8.1 と MySQL 8.4 を Docker で動かす。Mac 側に Rails を入れる必要はない。
+
+```bash
+docker compose run --rm api bash -c "bundle install && bin/rails db:prepare"   # 初回のみ
+docker compose up                                                              # http://localhost:3000
+```
+
+起動中に Rails のコマンドを使う時は、コンテナに入る。
+
+```bash
+docker compose exec api bash
+bin/rails console      # 対話環境
+bin/rails db:migrate   # マイグレーションの実行
+```
+
+- gem と MySQL のデータは、それぞれ Docker の volume（`bundle` / `db`）に入る。`docker compose down` では消えず、`docker compose down -v` で消える
+- `todos` の主キーは UUID。MySQL には UUID 型がないので `varchar(36)` にしている
 
 ## Ruby のバージョン管理
+
+Rails アプリはコンテナの Ruby で動くので、ここは Mac 側で Ruby のコードを試す時の話。
 
 [mise](https://mise.jdx.dev/) で、このディレクトリの中だけ Ruby 4.0.10 を使う。
 
@@ -23,5 +45,5 @@ mise 2026.12.2 より前の版で、native-tls でビルドされたもの（Hom
 
 ## 今後
 
-- Bundler で Rails をこのディレクトリにだけ入れる（`bundle init` → `bundle add rails` → `bundle exec rails new . --api --skip-git --force`）
-- Rails で簡単な API アプリを作り、API としての機能を一通り見る
+- `Todo` の保存時に UUID v7 を `id` に入れる処理を足す（今はまだなく、`id` を指定しないと保存できない）
+- Todo の API（ルーティング、コントローラー、バリデーション、テスト）を作る
