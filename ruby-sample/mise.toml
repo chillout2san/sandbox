@@ -1,0 +1,6 @@
+[tools]
+ruby = "4.0.10"
+
+[env]
+# gem をこのディレクトリの vendor/bundle に入れる
+BUNDLE_PATH = "vendor/bundle"
