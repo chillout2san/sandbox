@@ -1,4 +1,6 @@
 class Todo < ApplicationRecord
+  include Archivable
+
   enum :status, { todo: "todo", doing: "doing", done: "done" }, validate: true
 
   validates :title, presence: true
