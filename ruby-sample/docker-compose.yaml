@@ -8,13 +8,33 @@ services:
       - bundle:/usr/local/bundle
     ports:
       - "127.0.0.1:3000:3000"
-    environment:
+    environment: &app-environment
       DB_HOST: db
       DB_PASSWORD: password
+      # SQS の接続先を ElasticMQ に向ける。認証情報は検証されないので適当な値でよい
+      AWS_ENDPOINT_URL_SQS: http://elasticmq:9324
+      AWS_REGION: ap-northeast-1
+      AWS_ACCESS_KEY_ID: dummy
+      AWS_SECRET_ACCESS_KEY: dummy
     command: bin/rails server -b 0.0.0.0
     depends_on:
       db:
         condition: service_healthy
+
+  # SQS のメッセージを処理するプロセス。api と同じコードを、違うコマンドで動かす
+  worker:
+    image: ruby:4.0.10
+    working_dir: /app
+    volumes:
+      - .:/app
+      - bundle:/usr/local/bundle
+    environment: *app-environment
+    command: bundle exec shoryuken -R -r ./app/workers -q archive
+    depends_on:
+      db:
+        condition: service_healthy
+      elasticmq:
+        condition: service_started
 
   db:
     image: mysql:8.4
@@ -26,6 +46,12 @@ services:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ppassword"]
       interval: 3s
       retries: 20
+
+  # SQS 互換のサーバー。メッセージはメモリ上にあり、止めると消える（キューは設定ファイルから作り直される）
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.7.1
+    volumes:
+      - ./elasticmq.conf:/opt/elasticmq.conf:ro
 
 volumes:
   bundle:
