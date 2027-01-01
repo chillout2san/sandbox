@@ -8,5 +8,7 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   # root "posts#index"
 
-  resources :todos
+  resources :todos do
+    post :archive_done, on: :collection
+  end
 end

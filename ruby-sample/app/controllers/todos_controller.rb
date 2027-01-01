@@ -35,6 +35,15 @@ class TodosController < ApplicationController
     head :no_content
   end
 
+  def archive_done
+    before = Time.zone.iso8601(params.expect(:before))
+    ArchiveDoneTodosWorker.perform_async({ before: before.iso8601 })
+
+    head :accepted
+  rescue ArgumentError
+    render json: { errors: { before: ["は ISO 8601 形式の日時で指定してください"] } }, status: :bad_request
+  end
+
   private
 
   def set_todo

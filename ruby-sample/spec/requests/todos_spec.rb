@@ -86,4 +86,24 @@ RSpec.describe "/todos", type: :request do
       expect(Todo.exists?(todo.id)).to be(false)
     end
   end
+
+  describe "POST /todos/archive_done" do
+    it "ワーカーにメッセージを送り、202 を返す" do
+      allow(ArchiveDoneTodosWorker).to receive(:perform_async)
+
+      post "/todos/archive_done", params: { before: "2026-12-01T00:00:00Z" }, as: :json
+
+      expect(response).to have_http_status(:accepted)
+      expect(ArchiveDoneTodosWorker).to have_received(:perform_async).with({ before: "2026-12-01T00:00:00Z" }).once
+    end
+
+    it "before が日時として読めなければ、送らずに 400 を返す" do
+      allow(ArchiveDoneTodosWorker).to receive(:perform_async)
+
+      post "/todos/archive_done", params: { before: "きのう" }, as: :json
+
+      expect(response).to have_http_status(:bad_request)
+      expect(ArchiveDoneTodosWorker).not_to have_received(:perform_async)
+    end
+  end
 end
