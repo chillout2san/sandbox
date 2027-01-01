@@ -1,10 +1,10 @@
 class TodosController < ApplicationController
-  before_action :set_todo, only: [:show, :update, :destroy]
+  before_action :set_todo, only: [ :show, :update, :destroy ]
 
   def index
-    todos = Todo.order(created_at: :desc)
+    todos = Todo.includes(:user).order(created_at: :desc)
 
-    render json: todos
+    render json: todos, include: { user: { only: [ :id, :name ] } }
   end
 
   def show
@@ -41,7 +41,7 @@ class TodosController < ApplicationController
 
     head :accepted
   rescue ArgumentError
-    render json: { errors: { before: ["は ISO 8601 形式の日時で指定してください"] } }, status: :bad_request
+    render json: { errors: { before: [ "は ISO 8601 形式の日時で指定してください" ] } }, status: :bad_request
   end
 
   private
@@ -51,6 +51,6 @@ class TodosController < ApplicationController
   end
 
   def todo_params
-    params.expect(todo: [:title, :content, :status, :archived, :due_date])
+    params.expect(todo: [ :title, :content, :status, :archived, :due_date ])
   end
 end

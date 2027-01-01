@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_140120) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_084216) do
   create_table "todos", id: { type: :string, limit: 36 }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "title", null: false
     t.text "content"
@@ -19,5 +19,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140120) do
     t.date "due_date"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "user_id", limit: 36
+    t.index ["user_id"], name: "index_todos_on_user_id"
   end
+
+  create_table "users", id: { type: :string, limit: 36 }, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  add_foreign_key "todos", "users"
 end

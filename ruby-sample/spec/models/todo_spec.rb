@@ -43,8 +43,8 @@ RSpec.describe Todo, type: :model do
       archived = Todo.create!(title: "済んだこと", archived: true)
       unarchived = Todo.create!(title: "牛乳を買う")
 
-      expect(Todo.archived).to eq([archived])
-      expect(Todo.unarchived).to eq([unarchived])
+      expect(Todo.archived).to eq([ archived ])
+      expect(Todo.unarchived).to eq([ unarchived ])
     end
   end
 end

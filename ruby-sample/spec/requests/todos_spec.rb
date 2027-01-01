@@ -9,7 +9,19 @@ RSpec.describe "/todos", type: :request do
       get "/todos"
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body.map { |todo| todo["title"] }).to eq(["新しい", "古い"])
+      expect(response.parsed_body.map { |todo| todo["title"] }).to eq([ "新しい", "古い" ])
+    end
+
+    it "持ち主の名前も返し、持ち主がいなければ user を含めない" do
+      user = User.create!(name: "Alice")
+      Todo.create!(title: "持ち主あり", user: user, created_at: 1.day.ago)
+      Todo.create!(title: "持ち主なし", created_at: 2.days.ago)
+
+      get "/todos"
+
+      owned, unowned = response.parsed_body
+      expect(owned["user"]).to eq("id" => user.id, "name" => "Alice")
+      expect(unowned).not_to have_key("user")
     end
   end
 

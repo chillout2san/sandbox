@@ -17,10 +17,33 @@ docker compose up                                                              #
 docker compose exec api bash
 bin/rails console      # 対話環境
 bin/rails db:migrate   # マイグレーションの実行
+bundle exec rspec      # テスト
+bin/rubocop            # lint
 ```
 
 - gem と MySQL のデータは、それぞれ Docker の volume（`bundle` / `db`）に入る。`docker compose down` では消えず、`docker compose down -v` で消える
 - `todos` の主キーは UUID。MySQL には UUID 型がないので `varchar(36)` にしている
+
+## 何があるか
+
+| 場所 | 内容 |
+| --- | --- |
+| `app/controllers/todos_controller.rb` | `/todos` の CRUD と `POST /todos/archive_done`。一覧は `includes` で N+1 を避けている |
+| `app/models/` | `Todo`（enum、バリデーション）と `User`（`has_many :todos`） |
+| `app/models/concerns/archivable.rb` | concern の例。アーカイブの scope とメソッド |
+| `app/services/archive_done_todos.rb` | 古い完了済みの Todo をまとめてアーカイブする処理 |
+| `app/workers/archive_done_todos_worker.rb` | 上の処理を SQS 経由で呼ぶ Shoryuken のワーカー |
+| `spec/` | RSpec のテスト |
+
+### 非同期処理
+
+`POST /todos/archive_done` は SQS にメッセージを送って 202 を返し、`worker` コンテナの Shoryuken が受け取って処理する。ローカルでは SQS の代わりに [ElasticMQ](https://github.com/softwaremill/elasticmq) を使う。
+
+```bash
+curl -X POST localhost:3000/todos/archive_done -H 'Content-Type: application/json' -d '{"before":"2026-12-01T00:00:00Z"}'
+docker compose logs -f worker      # 処理の様子
+docker compose restart worker      # ワーカーのコードを変えた時
+```
 
 ## Ruby のバージョン管理
 
@@ -45,5 +68,5 @@ mise 2026.12.2 より前の版で、native-tls でビルドされたもの（Hom
 
 ## 今後
 
-- `Todo` の保存時に UUID v7 を `id` に入れる処理を足す（今はまだなく、`id` を指定しないと保存できない）
-- Todo の API（ルーティング、コントローラー、バリデーション、テスト）を作る
+- `committee-rails` で、API のレスポンスが OpenAPI スキーマどおりかをテストする
+- 認証（今は `User` があるだけで、誰でも全部の Todo を操作できる）
