@@ -45,3 +45,5 @@ group :development, :test do
   # テストは RSpec で書く
   gem "rspec-rails", "~> 8.1"
 end
+
+gem "shoryuken", "~> 7.0"
